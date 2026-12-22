@@ -67,7 +67,26 @@ flowchart LR
 
 ### About the GameSub Library
 
-`GameSub/` is a third-party audio-fingerprint and subtitle library distribution (~7.4 GB, bundling a Python 3.12 runtime, fingerprint indexes, and four subtitle libraries). This repository neither contains nor redistributes any of its files. Place a complete copy in the project root through the same channel you originally obtained it from. Expected layout:
+`GameSub/` is a third-party audio-fingerprint and subtitle library distribution (~7.4 GB, bundling a Python 3.12 runtime, fingerprint indexes, and four subtitle libraries). This repository neither contains nor redistributes any of its files.
+
+#### Official Distribution Channels
+
+`GameSub/` is published by the upstream **Veyra-LocalizationPlus** project. This repository is not an official distribution channel and hosts no mirrors. Obtain the package from the official pages below and verify the SHA-256 checksums published with each release:
+
+- **Audio fingerprint libraries (GameSub resource pack)**: https://github.com/liusihang/Veyra-LocalizationPlus/releases
+- **Matching subtitle packs (Simplified / Traditional Chinese and other languages)**: https://github.com/liusihang/GTAVI-LocalizationPlus-Translations/releases
+- **Upstream host player Veyra (NRVideo)**: https://github.com/Likely7/Veyra-NRVideo (not required by this project; provided for context)
+- **Upstream project documentation**: https://github.com/liusihang/Veyra-LocalizationPlus
+
+Notes:
+
+- Releases provide combined fingerprint-library packages as well as separate `LocalizationPlus-Database-*` packs (radio, music, NPC, police). Download the variant that matches the release notes; multi-part archives (`.zip.001`, `.zip.002`, ...) require all parts before extraction.
+- The update source in `GameSub/app/gamesub/update_manager.py` points to the `gamesub-updates` branch of `liusihang/Veyra-LocalizationPlus`. It only covers plugin manifests and display-pack updates; full libraries still come from the Releases pages above.
+- The upstream code is released under GPL-3.0 (source files carry the `GPL-3.0-only` SPDX identifier). Rights to the library data and subtitle content belong to the upstream authors and contributors; read the upstream license and release notes before use.
+
+#### Placement
+
+After obtaining the package from the official release pages, place the complete distribution in the project root. Expected layout:
 
 ```
 gta6-subtitle-monitor/
@@ -225,7 +244,7 @@ The former is a 7 GB+ third-party distribution that does not belong in Git; the 
 
 - Everything runs locally: audio is never uploaded, the subtitle library is local, and the HTTP server binds to `127.0.0.1` by default. The code contains no telemetry or network calls.
 - This project is not affiliated with Rockstar Games, Take-Two Interactive, or Sony Interactive Entertainment. GTA6, PlayStation, and related marks belong to their respective owners.
-- Rights to `GameSub/` and its embedded runtime belong to its distributor. This repository does not include or redistribute them and is not responsible for how you obtain them. Users are responsible for ensuring that their copy is obtained and used in compliance with local law and the original author's terms.
+- Rights to `GameSub/` and its embedded runtime belong to the upstream authors and contributors. This repository does not include or redistribute them and is not responsible for how you obtain them; official channels are listed under [Official Distribution Channels](#official-distribution-channels). Users are responsible for ensuring that their copy is obtained and used in compliance with local law and the upstream license.
 - This project is provided "as is", without warranties of any kind; use it at your own risk.
 
 ## License
@@ -241,4 +260,5 @@ The full terms are in [LICENSE](LICENSE). Third-party components such as `GameSu
 ## Third-Party Components
 
 - Runtime dependencies: `numpy`, `sounddevice`, `pyaudiowpatch` (bundled in GameSub `libs/`, or install via `pip`).
+- Library data and subtitles: published by the upstream [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus) project (GPL-3.0); matching subtitle packs are at [GTAVI-LocalizationPlus-Translations](https://github.com/liusihang/GTAVI-LocalizationPlus-Translations).
 - Audio fingerprinting is based on `audfprint` by Dan Ellis / Columbia University / Google (MIT License; see `licenses/LICENSE-audfprint.txt` in GameSub).

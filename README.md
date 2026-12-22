@@ -67,7 +67,26 @@ flowchart LR
 
 ### 关于 GameSub 语音库
 
-`GameSub/` 是第三方语音指纹与字幕库分发包（约 7.4 GB，内含 Python 3.12 运行时、音频指纹索引与四路字幕库）。本仓库不包含、也不重新分发其中的任何文件。请通过你获取该分发包的原有渠道，将其完整放置到项目根目录，参考结构如下：
+`GameSub/` 是第三方语音指纹与字幕库分发包（约 7.4 GB，内含 Python 3.12 运行时、音频指纹索引与四路字幕库）。本仓库不包含、也不重新分发其中的任何文件。
+
+#### 官方获取渠道
+
+`GameSub/` 由上游项目 **Veyra-LocalizationPlus** 发布。本项目不是其官方分发渠道，也不提供镜像，请从以下官方页面获取并核对发布页公布的 SHA-256 校验值：
+
+- **语音指纹库（GameSub 资源包）**：https://github.com/liusihang/Veyra-LocalizationPlus/releases
+- **配套字幕包（简中 / 繁中及多语言）**：https://github.com/liusihang/GTAVI-LocalizationPlus-Translations/releases
+- **上游宿主播放器 Veyra（NRVideo）**：https://github.com/Likely7/Veyra-NRVideo （本项目不依赖该播放器，仅作背景参考）
+- **上游项目说明与文档**：https://github.com/liusihang/Veyra-LocalizationPlus
+
+说明：
+
+- 发布页同时提供整合的语音指纹库包与 `LocalizationPlus-Database-*` 分库包（电台、音乐、路人、警频），请按发布说明下载对应版本；遇到 `.zip.001`、`.zip.002` 等分卷时需全部下载后再解压。
+- `GameSub/app/gamesub/update_manager.py` 中的更新源指向 `liusihang/Veyra-LocalizationPlus` 的 `gamesub-updates` 分支，仅用于插件清单与显示包更新；完整语音库仍应从上述 Releases 页面获取。
+- 上游代码以 GPL-3.0 许可发布（源码 SPDX 标注为 `GPL-3.0-only`），语音库数据与字幕内容的权利归上游作者及贡献者所有；使用前请阅读上游仓库的许可与发布说明。
+
+#### 放置位置
+
+请通过官方发布页获取后，将完整分发包放置到项目根目录，参考结构如下：
 
 ```
 GTA6电台字幕/
@@ -225,7 +244,7 @@ A：前者是 7 GB+ 的第三方分发包，不适合也不应进入 Git 仓库�
 
 - 所有处理均在本机完成：音频不上传、字幕库在本地、HTTP 服务默认只监听 `127.0.0.1`，代码中不包含遥测或联网调用。
 - 本项目与 Rockstar Games、Take-Two Interactive、Sony Interactive Entertainment 无任何关联；GTA6、PlayStation 等为其各自权利人的商标。
-- `GameSub/` 语音库及其内嵌运行时的权利归其分发者所有。本仓库不包含、不重新分发，也不对其获取渠道负责；使用者需自行确保所持语音库的获取与使用符合当地法律及原作者许可。
+- `GameSub/` 语音库及其内嵌运行时的权利归上游作者及贡献者所有。本仓库不包含、不重新分发，也不对其获取渠道负责；官方获取渠道见[关于 GameSub 语音库](#官方获取渠道)，使用者需自行确保所持语音库的获取与使用符合当地法律及上游许可。
 - 本项目按「现状」提供，不附带任何明示或暗示的担保，使用风险由使用者自行承担。
 
 ## 许可协议
@@ -241,4 +260,5 @@ A：前者是 7 GB+ 的第三方分发包，不适合也不应进入 Git 仓库�
 ## 第三方组件
 
 - 运行依赖：`numpy`、`sounddevice`、`pyaudiowpatch`（随 GameSub `libs/` 分发，或自行 `pip install`）。
+- 语音库与字幕数据：由 [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus) 上游项目发布（GPL-3.0），配套字幕包见 [GTAVI-LocalizationPlus-Translations](https://github.com/liusihang/GTAVI-LocalizationPlus-Translations)。
 - 语音指纹算法基于 Dan Ellis / Columbia University / Google 的 `audfprint`（MIT 许可，许可文本见 GameSub `licenses/LICENSE-audfprint.txt`）。
