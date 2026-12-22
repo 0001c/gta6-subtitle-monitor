@@ -4,7 +4,7 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-A local Windows tool for a dual-screen setup: your PS5 stays connected directly to the main monitor, and only its audio is routed into the PC. The app captures that audio through WASAPI with low latency, passes it through unchanged to the Windows default playback device, and simultaneously feeds it to the `GameSub` audio-fingerprint engine. Matching results appear on a portrait secondary screen: radio / podcast captions, synced bilingual song lyrics, pedestrian NPC dialogue, and police radio captions with a live tactical intelligence card.
+A local Windows tool for a dual-screen setup: your PS5 stays connected directly to the main monitor, and only its audio is routed into the PC. Using a 3.5mm audio cable with male connectors on both ends, connect one end to the monitor and the other end to mic-in or line-in; in actual testing, the sound via line-in is very low. The app captures that audio through WASAPI with low latency, passes it through unchanged to the Windows default playback device, and simultaneously feeds it to the `GameSub` audio-fingerprint engine. Matching results appear on a portrait secondary screen: radio / podcast captions, synced bilingual song lyrics, pedestrian NPC dialogue, and police radio captions with a live tactical intelligence card.
 
 > This repository contains only the terminal application itself (~5,000 lines of Python and vanilla frontend code). The `GameSub/` library and its embedded runtime (~7.4 GB, a third-party distribution) are **not included** and must be obtained separately. See [Requirements](#requirements).
 
