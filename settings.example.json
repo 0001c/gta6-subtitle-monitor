@@ -18,6 +18,8 @@
   },
   "police_detail": true,
   "show_history": true,
+  "history_order": "bottom",
+  "lan_access": true,
   "auto_start": true,
   "port": 18765
 }

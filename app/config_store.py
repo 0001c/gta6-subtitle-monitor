@@ -31,6 +31,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "police_detail": True,
     "show_history": True,
+    "history_order": "bottom",  # "bottom" (newest at bottom) | "top" (newest at top)
+    "lan_access": True,
     "auto_start": True,
     "port": 18765,
     "layout": {
@@ -109,6 +111,9 @@ class ConfigStore:
         d["passthrough_muted"] = bool(d.get("passthrough_muted", False))
         d["police_detail"] = bool(d.get("police_detail", True))
         d["show_history"] = bool(d.get("show_history", True))
+        if d.get("history_order") not in ("bottom", "top"):
+            d["history_order"] = "bottom"
+        d["lan_access"] = bool(d.get("lan_access", True))
         d["auto_start"] = bool(d.get("auto_start", True))
         layout = d.get("layout")
         if not isinstance(layout, dict):

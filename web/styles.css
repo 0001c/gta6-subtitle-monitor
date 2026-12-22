@@ -1092,6 +1092,10 @@ input[type="range"] {
   padding-right: 4px;
 }
 
+.history-list.is-bottom .history-item:first-child {
+  margin-top: auto;
+}
+
 .history-empty {
   padding: var(--sp-6) var(--sp-3);
   text-align: center;
@@ -1366,6 +1370,112 @@ input[type="range"] {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+/* ==================== PHONE LAN QR MODAL ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(4, 6, 11, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+
+.modal-card {
+  width: min(640px, 100%);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--rad-lg);
+  padding: var(--sp-5);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.modal-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.qr-stage {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-5);
+  align-items: center;
+}
+
+.qr-frame {
+  padding: 10px;
+  border-radius: var(--rad-md);
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.qr-frame img {
+  display: block;
+  width: 204px;
+  height: 204px;
+  image-rendering: pixelated;
+}
+
+.qr-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.qr-mode-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--rad-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  align-self: flex-start;
+}
+
+.qr-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.qr-tip code {
+  color: var(--accent-music);
+  background: rgba(92, 225, 230, 0.1);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+  .qr-stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .qr-info {
+    width: 100%;
+  }
 }
 
 #outputShortLabel {

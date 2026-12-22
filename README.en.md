@@ -8,6 +8,23 @@ A local Windows tool for a dual-screen setup: your PS5 stays connected directly 
 
 > This repository contains only the terminal application itself (~5,000 lines of Python and vanilla frontend code). The `GameSub/` library and its embedded runtime (~7.4 GB, a third-party distribution) are **not included** and must be obtained separately. See [Requirements](#requirements).
 
+## Screenshots
+
+| Portrait Secondary-Screen Live HUD | Freeform Drag & Resize Layout Editor (`focus` preset) |
+| :---: | :---: |
+| ![Portrait Live Subtitle HUD](docs/images/desktop-portrait-hud.png) | ![Freeform Layout Editor](docs/images/desktop-layout-edit.png) |
+
+| LAN Mobile QR Code Modal | Mobile Landscape Cinema View (`/mobile`) |
+| :---: | :---: |
+| ![Phone LAN QR Modal](docs/images/desktop-phone-qr.png) | ![Mobile Landscape View](docs/images/mobile-landscape.png) |
+
+<details>
+<summary>Click to expand: PS5 Audio Passthrough & GameSub Engine Settings</summary>
+
+![Audio Routing & Engine Settings](docs/images/desktop-settings.png)
+
+</details>
+
 ## How It Works
 
 ```mermaid
@@ -17,8 +34,9 @@ flowchart LR
     ROUTER -->|"system default output"| SPK["Speakers / headphones"]
     ROUTER -->|"float32 PCM"| BRIDGE["GameSubBridge<br/>VASR Protocol v2 · credit flow control"]
     BRIDGE -->|"child process stdin/stdout"| ENGINE["GameSub veyra-worker<br/>radio · lyrics · NPC · police"]
-    BRIDGE -->|"thread-safe snapshot"| SERVER["Local HTTP + SSE server<br/>127.0.0.1:18765"]
+    BRIDGE -->|"thread-safe snapshot"| SERVER["Local HTTP + SSE server<br/>0.0.0.0:18765"]
     SERVER -->|"SSE push"| UI["Portrait secondary display<br/>Chrome / Edge app window"]
+    SERVER -->|"LAN SSE push"| PHONE["Mobile subtitle page /mobile<br/>QR code · portrait & landscape"]
 ```
 
 - **No video streaming**: video never touches the PC, so there is no encoding latency, no quality loss, and no GPU encoder load.
@@ -46,13 +64,19 @@ flowchart LR
 - Dark night-flight palette, tuned for 1440×2560 portrait displays so it does not glare next to the main screen.
 - Four panels that can be dragged, resized, and re-ordered: live subtitle stage, police radio & intelligence, song lyrics, and recent caption history.
 - Layout edit mode ships three one-click presets: `portrait` (single column), `focus` (subtitle-first), and `grid` (two columns); also available via `?preset=portrait|focus|grid`.
-- Recent caption history keeps the latest 200 entries, filterable by All / Radio / NPC / Police / Lyrics, and can be cleared.
+- Recent caption history keeps the latest 200 entries with customizable ordering (**newest at bottom** chat-stream style or **newest at top**) and smart auto-scroll, filterable by All / Radio / NPC / Police / Lyrics, and clearable.
 - Display modes: `bilingual`, `zh` (Chinese only), `source` (original text only); font sizes `sm / md / lg / xl`.
 - Subtitle timing offset: ±1500 ms on the UI slider (±3000 ms allowed in config) to align audio and display latency.
 - Simplified / Traditional Chinese library switch (`zh-Hans` / `zh-Hant`).
 - Per-channel toggles to disable radio, lyrics, NPC, or police independently.
 - Demo preview mode: preview the full UI and interactions without a PS5 or GameSub.
 - Borderless app window (Chrome / Edge `--app=` mode). Closing the window terminates the background service and audio streams when launched through the bundled scripts (`--exit-with-window`).
+
+### Mobile Subtitle Viewing over LAN
+- Binds to `0.0.0.0:18765` by default (`lan_access: true`), automatically detecting the primary LAN IPv4 address while filtering out common virtual adapters.
+- Click **Phone Subtitles** in the desktop top bar to open an offline-generated QR code and LAN URL, with NIC selector, mobile/desktop target toggle, and one-click copy.
+- Dedicated OLED dark mobile page at `/mobile`: adapts to both portrait and landscape cinema layouts, with independent font scaling (`A- / A+`), bilingual/zh/source toggle, newest-at-bottom/top ordering, Screen Wake Lock, and fullscreen — read-only so phone taps never disturb PC audio routing.
+- Includes `放行局域网防火墙(管理员).bat` to allow inbound TCP 18765 through Windows Defender Firewall in one click.
 
 ## Requirements
 
@@ -129,7 +153,7 @@ gta6-subtitle-monitor/
 
 | Argument | Default | Description |
 | --- | --- | --- |
-| `--host` | `127.0.0.1` | HTTP bind address (keep it on loopback) |
+| `--host` | `0.0.0.0` (when `lan_access` is `true`) or `127.0.0.1` | HTTP bind address; pass `--host 127.0.0.1` for loopback-only access |
 | `--port` | `port` from `settings.json` (default `18765`) | HTTP port; falls back to a random free port if busy |
 | `--no-browser` | off | Start the background service only, without opening a window |
 | `--no-autostart` | off | Do not start monitoring automatically (ignores `auto_start`) |
@@ -148,6 +172,13 @@ gta6-subtitle-monitor/
 - A negative timing offset shows subtitles earlier; a positive value delays them. `settings.example.json` uses `-450 ms` as a starting point; tune by ear.
 - While a song is recognized and displayed, NPC captions are hidden automatically so multiple captions do not overlap.
 - Police captions and the intelligence card are controlled by both `channels.police` and `police_detail`.
+- Recent caption history defaults to newest-at-bottom ordering; toggle `Bottom ↓ / Top ↑` directly in the history header or in Settings → History order. Scrolling up to review older lines pauses auto-scroll.
+
+### Mobile Access over LAN
+- Connect your phone to the same router / Wi-Fi network as the PC.
+- Click **Phone Subtitles** in the desktop top bar and scan the QR code to open `/mobile`. Rotating the phone to landscape switches to a side-by-side cinema layout (live subtitles on the left, scrolling history on the right).
+- If the phone cannot connect, run `放行局域网防火墙(管理员).bat` as Administrator to open TCP `18765`, or pick another LAN IP in the QR modal.
+- To disable LAN access, set `lan_access` to `false` in `settings.json` or start with `--host 127.0.0.1`.
 
 ### Layout Editing
 - Click Layout edit in the top bar to enter free layout mode: drag a panel's title bar to move it, drag its right / bottom edge or corner to resize. Hold `Alt` to temporarily disable snapping.
@@ -175,6 +206,8 @@ gta6-subtitle-monitor/
 | `channels.radio` / `.music` / `.npc` / `.police` | bool | `true` | Per-channel toggles |
 | `police_detail` | bool | `true` | Show the police intelligence card |
 | `show_history` | bool | `true` | Reserved field; the history panel is always shown in the current frontend |
+| `history_order` | string | `bottom` | History ordering: `bottom` (newest at bottom) or `top` (newest at top) |
+| `lan_access` | bool | `true` | Bind `0.0.0.0` by default to allow LAN phone viewing |
 | `auto_start` | bool | `true` | Start monitoring automatically on launch |
 | `port` | int | `18765` | Local HTTP port, `1024–65535` |
 | `layout.mode` | string | `flow` | `flow` (auto) or `free` (custom) |
@@ -182,12 +215,15 @@ gta6-subtitle-monitor/
 
 ### HTTP API
 
-The local server listens on loopback only and has no authentication. Do not expose it to a public network.
+The server binds to `0.0.0.0` by default for LAN phone viewing and has no authentication. Use only on a trusted LAN and never expose it to the public internet. Set `lan_access` to `false` or pass `--host 127.0.0.1` for loopback-only operation.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/state` | Full state: config, audio status, recognition snapshot, device list |
+| GET | `/mobile` | Dedicated OLED mobile subtitle page (aliases: `/m`, `/phone`) |
+| GET | `/api/state` | Full state: config, audio status, recognition snapshot, device list, network info |
 | GET | `/api/devices` | Re-enumerate WASAPI input / loopback / output devices |
+| GET | `/api/network` | Refresh and return LAN IPv4 addresses and mobile / desktop URLs |
+| GET | `/api/qr.svg` | Generate an offline SVG QR code (optional query param `?url=`) |
 | GET | `/api/events` | SSE state stream; sends a keepalive comment every ~5 s when idle |
 | POST | `/api/start` | Start audio capture and recognition |
 | POST | `/api/stop` | Stop audio capture and recognition |
@@ -205,14 +241,19 @@ The local server listens on loopback only and has no authentication. Do not expo
 │   ├── audio_router.py          # WASAPI capture, passthrough output, drift-compensated ring buffer
 │   ├── gamesub_bridge.py        # GameSub veyra-worker child-process bridge (VASR v2)
 │   ├── config_store.py          # Config loading, validation, atomic writes
+│   ├── lan_qr.py                # LAN IP discovery & zero-dependency offline QR SVG generator
 │   └── server.py                # Local HTTP + SSE server and AppController
 ├── web/
-│   ├── index.html               # Single-page layout
-│   ├── styles.css               # Dark portrait theme and panel layout
-│   └── app.js                   # SSE subscription, rendering, layout editing, settings UI
+│   ├── index.html               # Desktop single-page UI (with layout editor & QR modal)
+│   ├── mobile.html              # Dedicated OLED mobile subtitle page (portrait & landscape)
+│   ├── styles.css               # Dark portrait theme, freeform layout, and modal styles
+│   └── app.js                   # SSE subscription, rendering, layout editing, QR, settings UI
+├── docs/
+│   └── images/                  # README showcase screenshots
 ├── settings.example.json        # Example configuration
 ├── 启动GTA6电台字幕.bat          # One-click launcher with console log
 ├── 静默启动GTA6电台字幕.vbs      # Silent launcher (no console window)
+├── 放行局域网防火墙(管理员).bat  # Helper script to allow inbound TCP 18765 in Windows Firewall
 ├── .gitignore / .gitattributes
 ├── LICENSE                      # Apache License 2.0
 ├── NOTICE                       # Copyright and attribution notice
@@ -237,12 +278,15 @@ The app automatically falls back to a random free port and prints the actual add
 **The process keeps running after closing the window.**
 It only exits with the window when started with `--exit-with-window` (both launchers pass it by default). When running `python main.py` directly, stop it with `Ctrl+C`; otherwise the background server stays resident.
 
+**The phone cannot open the LAN page after scanning the QR code.**
+Ensure the phone and PC are on the same local Wi-Fi network (not cellular data or guest-isolated Wi-Fi), run `放行局域网防火墙(管理员).bat` as Administrator to allow TCP `18765`, and try switching the LAN interface IP in the Phone Subtitles modal if your PC has multiple adapters.
+
 **Why are `GameSub/` and `settings.json` missing from the repository?**
 The former is a 7 GB+ third-party distribution that does not belong in Git; the latter holds machine-specific absolute paths and panel layouts and is a runtime artifact. `settings.example.json` is provided as a reference.
 
 ## Privacy & Disclaimers
 
-- Everything runs locally: audio is never uploaded, the subtitle library is local, and the HTTP server binds to `127.0.0.1` by default. The code contains no telemetry or network calls.
+- Everything runs locally: audio is never uploaded, the subtitle library is local, QR codes are generated offline, and the code contains no telemetry or outbound internet requests. The HTTP server binds to `0.0.0.0` by default to enable LAN phone viewing (set `lan_access: false` or pass `--host 127.0.0.1` to restrict it to loopback only).
 - This project is not affiliated with Rockstar Games, Take-Two Interactive, or Sony Interactive Entertainment. GTA6, PlayStation, and related marks belong to their respective owners.
 - Rights to `GameSub/` and its embedded runtime belong to the upstream authors and contributors. This repository does not include or redistribute them and is not responsible for how you obtain them; official channels are listed under [Official Distribution Channels](#official-distribution-channels). Users are responsible for ensuring that their copy is obtained and used in compliance with local law and the upstream license.
 - This project is provided "as is", without warranties of any kind; use it at your own risk.

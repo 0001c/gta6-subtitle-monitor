@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     from app.server import AppController, create_server
 
     parser = argparse.ArgumentParser(description="GTA6 PS5 实时音频字幕与监听终端")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--host", default="", help="监听地址（默认开启局域网 0.0.0.0，或指定 127.0.0.1）")
     parser.add_argument("--port", type=int, default=0, help="HTTP 端口（默认读取 settings.json）")
     parser.add_argument("--no-browser", action="store_true", help="仅启动后台服务，不自动弹出窗口")
     parser.add_argument("--no-autostart", action="store_true", help="启动时不自动开始监听")
@@ -91,23 +91,28 @@ def main(argv: list[str] | None = None) -> int:
 
     controller = AppController(BASE_DIR)
     cfg = controller.config_store.get()
+    bind_host = args.host.strip() if args.host.strip() else ("0.0.0.0" if cfg.get("lan_access", True) else "127.0.0.1")
     port = args.port if args.port > 0 else int(cfg.get("port", 18765))
 
     server = None
     for try_port in (port, 0):
         try:
-            server = create_server(controller, args.host, try_port)
+            server = create_server(controller, bind_host, try_port)
             break
         except OSError:
             if try_port == 0:
                 raise
     assert server is not None
     actual_port = server.server_address[1]
-    url = f"http://{args.host}:{actual_port}"
+    browser_host = "127.0.0.1" if bind_host in ("0.0.0.0", "::", "") else bind_host
+    url = f"http://{browser_host}:{actual_port}"
 
     srv_thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.25}, name="HttpServer", daemon=True)
     srv_thread.start()
-    print(f"[GTA6字幕终端] 本地服务已启动: {url}", flush=True)
+    net = controller.network_info()
+    print(f"[GTA6字幕终端] 本地服务已启动: {url} (bind={bind_host})", flush=True)
+    if net["lan_enabled"] and net["ips"]:
+        print(f"[GTA6字幕终端] 局域网手机字幕页: {net['mobile_url']}", flush=True)
 
     if args.demo:
         controller.set_demo(True)

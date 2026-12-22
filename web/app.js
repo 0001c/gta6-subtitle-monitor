@@ -14,6 +14,15 @@
     meterPeak: $('meterPeak'),
     muteBtn: $('muteBtn'),
     outputShortLabel: $('outputShortLabel'),
+    phoneModalBtn: $('phoneModalBtn'),
+    phoneModal: $('phoneModal'),
+    closePhoneModalBtn: $('closePhoneModalBtn'),
+    qrImage: $('qrImage'),
+    qrTargetMobile: $('qrTargetMobile'),
+    qrTargetDesktop: $('qrTargetDesktop'),
+    lanIpSelect: $('lanIpSelect'),
+    lanUrlInput: $('lanUrlInput'),
+    copyLanUrlBtn: $('copyLanUrlBtn'),
     layoutEditBtn: $('layoutEditBtn'),
     layoutEditLabel: $('layoutEditLabel'),
     layoutToolbar: $('layoutToolbar'),
@@ -46,6 +55,7 @@
     offsetSlider: $('offsetSlider'),
     offsetValueText: $('offsetValueText'),
     npcModeSelect: $('npcModeSelect'),
+    historyOrderSelect: $('historyOrderSelect'),
     chRadio: $('chRadio'),
     chMusic: $('chMusic'),
     chNpc: $('chNpc'),
@@ -103,6 +113,7 @@
 
     historyCount: $('historyCount'),
     historyList: $('historyList'),
+    historyOrderBtn: $('historyOrderBtn'),
     clearHistoryBtn: $('clearHistoryBtn'),
   };
 
@@ -115,6 +126,8 @@
   let lastDevicesSig = '';
   let userEditingForm = false;
   let dismissedAlert = '';
+  let qrTargetKind = 'mobile';
+  let latestNetwork = null;
 
   // ==================== CUSTOM DRAG & RESIZE LAYOUT ENGINE ====================
   const PANEL_IDS = ['stage', 'police', 'music', 'history'];
@@ -577,6 +590,7 @@
       ui.offsetSlider.value = String(cfg.offset_ms || 0);
       ui.offsetValueText.textContent = `${cfg.offset_ms > 0 ? '+' : ''}${cfg.offset_ms || 0} ms`;
       ui.npcModeSelect.value = cfg.npc_mode || 'precision';
+      ui.historyOrderSelect.value = cfg.history_order === 'top' ? 'top' : 'bottom';
 
       const ch = cfg.channels || {};
       ui.chRadio.checked = ch.radio !== false;
@@ -988,23 +1002,35 @@
     });
 
     const mode = cfg.display_mode || 'bilingual';
-    const key = `${historyFilter}|${mode}|${filtered.length}|${filtered[0]?.id || 0}`;
+    const order = cfg.history_order === 'top' ? 'top' : 'bottom';
+    ui.historyOrderBtn.textContent = order === 'bottom' ? '最新置底 ↓' : '最新置顶 ↑';
+    ui.historyList.classList.toggle('is-bottom', order === 'bottom');
+
+    const key = `${historyFilter}|${mode}|${order}|${filtered.length}|${filtered[0]?.id || 0}`;
     if (key === lastHistoryKey) return;
+    const prevOrder = lastHistoryKey.split('|')[2];
+    const orderOrFilterChanged = !lastHistoryKey || prevOrder !== order || lastHistoryKey.split('|')[0] !== historyFilter;
+    const listEl = ui.historyList;
+    const wasNearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 64;
+    const wasNearTop = listEl.scrollTop < 48;
     lastHistoryKey = key;
 
     ui.historyCount.textContent = String(filtered.length);
-    ui.historyList.innerHTML = '';
+    listEl.innerHTML = '';
 
     if (!filtered.length) {
       const empty = document.createElement('div');
       empty.className = 'history-empty';
       empty.textContent = '暂无对应频道的历史字幕。';
-      ui.historyList.appendChild(empty);
+      listEl.appendChild(empty);
       return;
     }
 
+    const visible = filtered.slice(0, 80);
+    const ordered = order === 'bottom' ? visible.slice().reverse() : visible;
+
     const frag = document.createDocumentFragment();
-    for (const it of filtered.slice(0, 80)) {
+    for (const it of ordered) {
       const row = document.createElement('div');
       row.className = 'history-item';
 
@@ -1051,7 +1077,13 @@
       row.appendChild(body);
       frag.appendChild(row);
     }
-    ui.historyList.appendChild(frag);
+    listEl.appendChild(frag);
+
+    if (order === 'bottom' && (orderOrFilterChanged || wasNearBottom)) {
+      listEl.scrollTop = listEl.scrollHeight;
+    } else if (order === 'top' && (orderOrFilterChanged || wasNearTop)) {
+      listEl.scrollTop = 0;
+    }
   }
 
   function applyState(next) {
@@ -1071,6 +1103,74 @@
   ui.alertDismiss.addEventListener('click', () => {
     dismissedAlert = ui.alertText.textContent || '';
     ui.alertBanner.hidden = true;
+  });
+
+  function refreshQrDisplay() {
+    const net = latestNetwork || state?.network;
+    if (!net) return;
+    const ips = Array.isArray(net.ips) && net.ips.length ? net.ips : ['127.0.0.1'];
+    const prevIp = ui.lanIpSelect.value;
+    ui.lanIpSelect.innerHTML = '';
+    ips.forEach((ip, idx) => {
+      const opt = document.createElement('option');
+      opt.value = ip;
+      opt.textContent = idx === 0 && ip !== '127.0.0.1' ? `${ip}（主局域网推荐）` : ip;
+      ui.lanIpSelect.appendChild(opt);
+    });
+    if (ips.includes(prevIp)) {
+      ui.lanIpSelect.value = prevIp;
+    }
+    const chosenIp = ui.lanIpSelect.value || ips[0];
+    const port = net.port || 18765;
+    const path = qrTargetKind === 'mobile' ? '/mobile' : '/';
+    const url = `http://${chosenIp}:${port}${path}`;
+    ui.lanUrlInput.value = url;
+    ui.qrImage.src = `/api/qr.svg?url=${encodeURIComponent(url)}`;
+    ui.qrTargetMobile.classList.toggle('is-active', qrTargetKind === 'mobile');
+    ui.qrTargetDesktop.classList.toggle('is-active', qrTargetKind === 'desktop');
+  }
+
+  async function openPhoneModal() {
+    ui.phoneModal.hidden = false;
+    try {
+      const res = await fetch('/api/network');
+      if (res.ok) latestNetwork = await res.json();
+    } catch (_) {}
+    refreshQrDisplay();
+  }
+
+  function closePhoneModal() {
+    ui.phoneModal.hidden = true;
+  }
+
+  ui.phoneModalBtn.addEventListener('click', openPhoneModal);
+  ui.closePhoneModalBtn.addEventListener('click', closePhoneModal);
+  ui.phoneModal.addEventListener('click', (ev) => {
+    if (ev.target === ui.phoneModal) closePhoneModal();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !ui.phoneModal.hidden) closePhoneModal();
+  });
+  ui.qrTargetMobile.addEventListener('click', () => {
+    qrTargetKind = 'mobile';
+    refreshQrDisplay();
+  });
+  ui.qrTargetDesktop.addEventListener('click', () => {
+    qrTargetKind = 'desktop';
+    refreshQrDisplay();
+  });
+  ui.lanIpSelect.addEventListener('change', refreshQrDisplay);
+  ui.copyLanUrlBtn.addEventListener('click', async () => {
+    const text = ui.lanUrlInput.value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      ui.lanUrlInput.select();
+      document.execCommand('copy');
+    }
+    ui.copyLanUrlBtn.textContent = '已复制';
+    setTimeout(() => { ui.copyLanUrlBtn.textContent = '复制'; }, 1400);
   });
 
   ui.layoutEditBtn.addEventListener('click', () => {
@@ -1177,6 +1277,15 @@
     postJson('/api/config', { npc_mode: ui.npcModeSelect.value });
   });
 
+  ui.historyOrderSelect.addEventListener('change', () => {
+    postJson('/api/config', { history_order: ui.historyOrderSelect.value });
+  });
+
+  ui.historyOrderBtn.addEventListener('click', () => {
+    const next = state?.config?.history_order === 'top' ? 'bottom' : 'top';
+    postJson('/api/config', { history_order: next });
+  });
+
   const pushChannels = () => {
     postJson('/api/config', {
       channels: {
@@ -1249,6 +1358,9 @@
       if (params.get('layout') === 'edit') {
         enterLayoutEdit();
         if (params.get('preset')) applyPreset(params.get('preset'));
+      }
+      if (params.get('phone') === 'open') {
+        openPhoneModal();
       }
     })
     .catch(() => {})
