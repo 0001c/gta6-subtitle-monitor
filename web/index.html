@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GTA6 电台与警频实时字幕 · PS5 副屏终端</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-scale="lg">
+  <div class="app-shell">
+    <!-- Top Telemetry & Control Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">VI</span>
+          <div class="brand-text">
+            <h1>GTA6 实时音频字幕</h1>
+            <div class="status-row">
+              <span id="enginePill" class="status-pill is-idle">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="engineStatusText">待机</span>
+              </span>
+              <span id="resourceSummary" class="meta-text">4 语音库就绪</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-meter" aria-label="PS5 输入电平">
+        <div class="meter-header">
+          <span id="inputDeviceLabel" class="meter-device">等待选择输入</span>
+          <span id="levelDbText" class="meter-db">-- dB</span>
+        </div>
+        <div class="meter-track" role="progressbar" aria-valuemin="-80" aria-valuemax="0" aria-valuenow="-80">
+          <div id="meterFill" class="meter-fill"></div>
+          <div id="meterPeak" class="meter-peak"></div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="muteBtn" class="btn btn-ghost" type="button" title="静音 / 取消监听输出" aria-pressed="false">
+          <svg id="muteIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="outputShortLabel">系统默认输出</span>
+        </button>
+
+        <button id="layoutEditBtn" class="btn btn-ghost" type="button" aria-pressed="false" title="拖拽调整各分区位置与大小">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span id="layoutEditLabel">布局编辑</span>
+        </button>
+
+        <button id="settingsToggleBtn" class="btn btn-ghost" type="button" aria-expanded="false" aria-controls="settingsDrawer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>设置</span>
+        </button>
+
+        <button id="toggleRunBtn" class="btn btn-primary" type="button">
+          开始监听
+        </button>
+      </div>
+    </header>
+
+    <!-- Error / Notice Banner -->
+    <div id="alertBanner" class="alert-banner" role="alert" hidden>
+      <span id="alertText"></span>
+      <button id="alertDismiss" class="btn-icon" type="button" aria-label="关闭提示">✕</button>
+    </div>
+
+    <!-- Collapsible Settings Drawer -->
+    <section id="settingsDrawer" class="settings-drawer" aria-label="音频与字幕设置" hidden>
+      <div class="settings-grid">
+        <!-- Audio Routing Group -->
+        <div class="settings-group">
+          <div class="group-title">
+            <h2>PS5 音频接入与监听输出</h2>
+            <button id="refreshDevicesBtn" class="btn btn-xs btn-ghost" type="button">刷新设备</button>
+          </div>
+
+          <label class="field">
+            <span class="field-label">PS5 音频输入源（电脑采集端）</span>
+            <select id="inputDeviceSelect" class="select"></select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">监听输出设备（仅输出至系统音频设备）</span>
+            <select id="outputDeviceSelect" class="select"></select>
+          </label>
+
+          <div class="inline-controls">
+            <label class="switch-label">
+              <input id="passthroughToggle" type="checkbox" checked />
+              <span>启用低延迟音频监听直通</span>
+            </label>
+            <span id="passthroughStats" class="meta-text">缓冲 -- ms</span>
+          </div>
+
+          <div class="inline-controls">
+            <label class="field-inline">
+              <span class="field-label">监听音量 <strong id="volumeValueText">100%</strong></span>
+              <input id="volumeSlider" type="range" min="0" max="150" step="5" value="100" />
+            </label>
+            <label class="field-inline">
+              <span class="field-label">直通缓冲</span>
+              <select id="latencySelect" class="select select-sm">
+                <option value="20">20ms 超低延迟</option>
+                <option value="30">30ms 均衡推荐</option>
+                <option value="50">50ms 稳定防爆音</option>
+                <option value="80">80ms 极稳</option>
+              </select>
+            </label>
+          </div>
+          <p id="loopbackNotice" class="hint-text" hidden>已选择扬声器回环输入，系统自动关闭监听直通以防止声音啸叫。</p>
+        </div>
+
+        <!-- Subtitle & Engine Group -->
+        <div class="settings-group">
+          <div class="group-title">
+            <h2>字幕显示与语音库引擎</h2>
+            <div class="group-actions">
+              <button id="demoToggleBtn" class="btn btn-xs btn-ghost" type="button">演示预览</button>
+              <button id="resetLockBtn" class="btn btn-xs btn-ghost" type="button">重置识别</button>
+            </div>
+          </div>
+
+          <div class="field-row-3">
+            <label class="field">
+              <span class="field-label">显示语言</span>
+              <select id="displayModeSelect" class="select">
+                <option value="bilingual">中英双语</option>
+                <option value="zh">仅显示中文</option>
+                <option value="source">仅显示原文</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field-label">字幕字号（竖屏适配）</span>
+              <select id="fontScaleSelect" class="select">
+                <option value="sm">紧凑</option>
+                <option value="md">标准</option>
+                <option value="lg">大号（推荐）</option>
+                <option value="xl">超大远距</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field-label">语音库繁简</span>
+              <select id="languageSelect" class="select">
+                <option value="zh-Hans">简体中文</option>
+                <option value="zh-Hant">繁體中文</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="field-row-2">
+            <label class="field">
+              <span class="field-label">字幕时间微调 <strong id="offsetValueText">0 ms</strong></span>
+              <input id="offsetSlider" type="range" min="-1500" max="1500" step="50" value="0" />
+            </label>
+
+            <label class="field">
+              <span class="field-label">路人 NPC 识别策略</span>
+              <select id="npcModeSelect" class="select">
+                <option value="precision">精准低误报（推荐）</option>
+                <option value="completion">会话补全模式</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="channel-toggles" role="group" aria-label="监听频道开关">
+            <label class="chip-toggle is-radio"><input id="chRadio" type="checkbox" checked /><span>电台 / 播客</span></label>
+            <label class="chip-toggle is-music"><input id="chMusic" type="checkbox" checked /><span>歌曲歌词</span></label>
+            <label class="chip-toggle is-npc"><input id="chNpc" type="checkbox" checked /><span>路人对话</span></label>
+            <label class="chip-toggle is-police"><input id="chPolice" type="checkbox" checked /><span>警用频道</span></label>
+            <label class="chip-toggle"><input id="policeDetailToggle" type="checkbox" checked /><span>警方情报卡</span></label>
+          </div>
+
+          <label class="field">
+            <span class="field-label">GameSub 语音库路径</span>
+            <div class="path-row">
+              <input id="gamesubDirInput" class="input" type="text" spellcheck="false" />
+              <button id="applyPathBtn" class="btn btn-xs btn-ghost" type="button">应用</button>
+            </div>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layout Editor Toolbar (shown while customizing panels) -->
+    <div id="layoutToolbar" class="layout-toolbar" role="region" aria-label="分区布局编辑栏" hidden>
+      <div class="layout-toolbar-left">
+        <span class="layout-mode-badge">自由布局编辑中</span>
+        <span class="layout-hint">拖动各分区标题栏移动位置 · 拖动右/下边缘或右下角缩放大小（按住 Alt 取消磁吸）</span>
+      </div>
+      <div class="layout-toolbar-actions">
+        <button id="presetPortraitBtn" class="btn btn-xs btn-ghost" type="button">竖屏单列</button>
+        <button id="presetFocusBtn" class="btn btn-xs btn-ghost" type="button">字幕优先</button>
+        <button id="presetGridBtn" class="btn btn-xs btn-ghost" type="button">双列分栏</button>
+        <button id="resetLayoutBtn" class="btn btn-xs btn-ghost" type="button">恢复默认自动排版</button>
+        <button id="doneLayoutBtn" class="btn btn-xs btn-primary" type="button">完成并锁定</button>
+      </div>
+    </div>
+
+    <!-- Main Portrait Workspace -->
+    <main id="workspace" class="portrait-main" role="main">
+      <!-- 1. HERO LIVE SUBTITLE STAGE (Radio / Podcast / Street NPC) -->
+      <section class="panel stage-panel" data-panel-id="stage" aria-label="实时语音字幕" aria-live="polite">
+        <div class="panel-head">
+          <div class="panel-label">
+            <span class="drag-grip" aria-hidden="true" title="按住拖动位置">⋮⋮</span>
+            <span id="stageBadge" class="channel-badge is-standby">实时字幕</span>
+            <span id="stageSpeaker" class="speaker-tag" hidden></span>
+          </div>
+          <span id="stageMeta" class="meta-text">等待语音匹配</span>
+        </div>
+
+        <div id="stageBody" class="stage-body panel-scroll is-empty">
+          <div id="stageContent" class="stage-content" hidden>
+            <p id="stagePrimary" class="stage-primary"></p>
+            <p id="stageSecondary" class="stage-secondary"></p>
+          </div>
+
+          <div id="stageStandby" class="stage-standby">
+            <div class="standby-pulse" aria-hidden="true"></div>
+            <p id="standbyTitle" class="standby-title">正在监听 PS5 游戏音频</p>
+            <p id="standbyHint" class="standby-hint">电台口播、路人对话、警用无线电与歌曲将自动匹配并实时翻译</p>
+          </div>
+        </div>
+        <div class="resize-handle is-e" data-resize="e" aria-hidden="true"></div>
+        <div class="resize-handle is-s" data-resize="s" aria-hidden="true"></div>
+        <div class="resize-handle is-se" data-resize="se" aria-hidden="true"></div>
+        <div class="panel-geom-badge" aria-hidden="true"></div>
+      </section>
+
+      <!-- 2. POLICE SCANNER & TACTICAL INTELLIGENCE -->
+      <section id="policeSection" class="panel police-panel is-idle" data-panel-id="police" aria-label="警用频道与警方情报">
+        <div class="panel-head">
+          <div class="panel-label">
+            <span class="drag-grip" aria-hidden="true" title="按住拖动位置">⋮⋮</span>
+            <span class="channel-badge is-police">警用频道</span>
+            <span id="policePhasePill" class="phase-pill" hidden></span>
+            <span id="policeThreatPill" class="threat-pill" hidden></span>
+          </div>
+          <span id="policeSuspectTag" class="meta-text">无活跃警情</span>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- Police Radio Captions Stack (up to 3) -->
+          <div id="policeCaptionsStack" class="police-captions" hidden></div>
+
+          <!-- Tactical Intel Card -->
+          <div id="policeIntelCard" class="police-intel" hidden>
+            <div class="intel-grid">
+              <div id="intelVisualRow" class="intel-cell" hidden>
+                <span class="intel-key">目视状态</span>
+                <span id="intelVisualVal" class="intel-val"></span>
+                <span id="intelVisualAge" class="intel-age"></span>
+              </div>
+              <div id="intelMobilityRow" class="intel-cell" hidden>
+                <span class="intel-key">嫌犯载具</span>
+                <span id="intelMobilityVal" class="intel-val"></span>
+                <span id="intelMobilityAge" class="intel-age"></span>
+              </div>
+              <div id="intelLocationRow" class="intel-cell intel-wide" hidden>
+                <span id="intelLocationKey" class="intel-key">最后位置</span>
+                <span id="intelLocationVal" class="intel-val"></span>
+                <span id="intelLocationAge" class="intel-age"></span>
+              </div>
+            </div>
+
+            <div id="intelClothingRow" class="intel-clothing" hidden>
+              <span class="intel-key">警方掌握外观</span>
+              <div id="intelClothingList" class="clothing-list"></div>
+            </div>
+
+            <div id="intelDeploymentsRow" class="intel-deployments" hidden>
+              <div id="intelDeploymentsList" class="deployment-chips"></div>
+            </div>
+          </div>
+
+          <p id="policeIdleNote" class="idle-inline">警频独立监测中 — 触发追捕或警用无线电播报时自动展开情报与双语字幕</p>
+        </div>
+        <div class="resize-handle is-e" data-resize="e" aria-hidden="true"></div>
+        <div class="resize-handle is-s" data-resize="s" aria-hidden="true"></div>
+        <div class="resize-handle is-se" data-resize="se" aria-hidden="true"></div>
+        <div class="panel-geom-badge" aria-hidden="true"></div>
+      </section>
+
+      <!-- 3. RADIO MUSIC SYNCED LYRICS -->
+      <section id="musicSection" class="panel music-panel is-idle" data-panel-id="music" aria-label="电台歌曲歌词">
+        <div class="panel-head">
+          <div class="panel-label">
+            <span class="drag-grip" aria-hidden="true" title="按住拖动位置">⋮⋮</span>
+            <span class="channel-badge is-music">电台歌词</span>
+            <div id="musicMeta" class="music-meta" hidden>
+              <strong id="musicTitle" class="music-title"></strong>
+              <span id="musicArtist" class="music-artist"></span>
+            </div>
+          </div>
+          <div id="musicEq" class="eq-bars" aria-hidden="true" hidden>
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <div id="lyricsBox" class="lyrics-box" hidden>
+            <div id="lyricPrev" class="lyric-line is-prev"></div>
+            <div id="lyricCurr" class="lyric-line is-curr"></div>
+            <div id="lyricNext" class="lyric-line is-next"></div>
+          </div>
+
+          <p id="musicIdleNote" class="idle-inline">未识别到电台歌曲 — 上车打开电台后自动显示同步双语歌词</p>
+        </div>
+        <div class="resize-handle is-e" data-resize="e" aria-hidden="true"></div>
+        <div class="resize-handle is-s" data-resize="s" aria-hidden="true"></div>
+        <div class="resize-handle is-se" data-resize="se" aria-hidden="true"></div>
+        <div class="panel-geom-badge" aria-hidden="true"></div>
+      </section>
+
+      <!-- 4. LIVE TRANSCRIPT HISTORY FEED (Portrait Advantage) -->
+      <section class="panel history-panel" data-panel-id="history" aria-label="最近字幕记录">
+        <div class="panel-head history-head">
+          <div class="panel-label">
+            <span class="drag-grip" aria-hidden="true" title="按住拖动位置">⋮⋮</span>
+            <h2 class="section-title">最近字幕记录</h2>
+            <span id="historyCount" class="count-badge">0</span>
+          </div>
+
+          <div class="history-tools">
+            <div class="filter-tabs" role="tablist" aria-label="记录筛选">
+              <button class="tab-btn is-active" type="button" role="tab" data-filter="all" aria-selected="true">全部</button>
+              <button class="tab-btn" type="button" role="tab" data-filter="radio" aria-selected="false">电台</button>
+              <button class="tab-btn" type="button" role="tab" data-filter="npc" aria-selected="false">路人</button>
+              <button class="tab-btn" type="button" role="tab" data-filter="police" aria-selected="false">警频</button>
+              <button class="tab-btn" type="button" role="tab" data-filter="music" aria-selected="false">歌词</button>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-xs btn-ghost" type="button">清空</button>
+          </div>
+        </div>
+
+        <div id="historyList" class="history-list" role="log" aria-live="off">
+          <div class="history-empty">暂无历史字幕，识别到的电台、路人与警频对话会保留在此处，方便随时回看。</div>
+        </div>
+        <div class="resize-handle is-e" data-resize="e" aria-hidden="true"></div>
+        <div class="resize-handle is-s" data-resize="s" aria-hidden="true"></div>
+        <div class="resize-handle is-se" data-resize="se" aria-hidden="true"></div>
+        <div class="panel-geom-badge" aria-hidden="true"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

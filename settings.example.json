@@ -1,0 +1,23 @@
+{
+  "input_device": "auto",
+  "output_device": "system_default",
+  "passthrough_enabled": true,
+  "passthrough_volume": 1.0,
+  "passthrough_muted": false,
+  "passthrough_latency_ms": 30,
+  "language": "zh-Hans",
+  "display_mode": "bilingual",
+  "font_scale": "lg",
+  "offset_ms": -450,
+  "npc_mode": "precision",
+  "channels": {
+    "radio": true,
+    "music": true,
+    "npc": true,
+    "police": true
+  },
+  "police_detail": true,
+  "show_history": true,
+  "auto_start": true,
+  "port": 18765
+}
