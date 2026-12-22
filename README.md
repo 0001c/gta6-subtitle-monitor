@@ -2,6 +2,8 @@
 
 **简体中文** | [English](README.en.md)
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 一个面向 Windows 的本地工具：PS5 画面继续直连主显示器，只把 PS5 音频接入电脑。程序通过 WASAPI 低延迟采集音频，一边原样直通到 Windows 系统默认输出设备，一边交给 `GameSub` 语音指纹引擎实时匹配，在竖屏副屏上显示电台 / 播客字幕、歌曲同步双语歌词、路人 NPC 对白，以及警用频道字幕与警方实时战术情报卡。
 
 > 本仓库只包含终端程序本体（约 5,000 行 Python 与原生前端代码）。`GameSub/` 语音库与内嵌运行时（约 7.4 GB，第三方分发）**不在仓库内**，需自行准备，详见[运行前置条件](#运行前置条件)。
@@ -193,6 +195,8 @@ GTA6电台字幕/
 ├── 启动GTA6电台字幕.bat          # 带终端日志的一键启动
 ├── 静默启动GTA6电台字幕.vbs      # 无窗口静默启动
 ├── .gitignore / .gitattributes
+├── LICENSE                      # Apache License 2.0
+├── NOTICE                       # 版权与出处归属声明
 ├── README.md                    # 中文说明（默认）
 └── README.en.md                 # English README
 ```
@@ -222,7 +226,17 @@ A：前者是 7 GB+ 的第三方分发包，不适合也不应进入 Git 仓库�
 - 所有处理均在本机完成：音频不上传、字幕库在本地、HTTP 服务默认只监听 `127.0.0.1`，代码中不包含遥测或联网调用。
 - 本项目与 Rockstar Games、Take-Two Interactive、Sony Interactive Entertainment 无任何关联；GTA6、PlayStation 等为其各自权利人的商标。
 - `GameSub/` 语音库及其内嵌运行时的权利归其分发者所有。本仓库不包含、不重新分发，也不对其获取渠道负责；使用者需自行确保所持语音库的获取与使用符合当地法律及原作者许可。
-- 本项目仅供个人学习与本地使用。
+- 本项目按「现状」提供，不附带任何明示或暗示的担保，使用风险由使用者自行承担。
+
+## 许可协议
+
+本项目以 [Apache License 2.0](LICENSE) 开源：允许他人使用、修改、再分发（含商业用途），但必须履行署名义务：
+
+- 保留 `LICENSE`、`NOTICE` 文件以及源码中的版权声明；
+- 修改过的文件需注明已作修改；
+- 在衍生作品中保留出处说明：https://github.com/0001c/gta6-subtitle-monitor ，版权归 `0001c` 所有。
+
+完整条款以 [LICENSE](LICENSE) 为准。`GameSub/` 等第三方组件不在本许可范围内，其权利仍归各自权利人所有。
 
 ## 第三方组件
 

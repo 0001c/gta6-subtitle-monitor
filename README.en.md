@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | **English**
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 A local Windows tool for a dual-screen setup: your PS5 stays connected directly to the main monitor, and only its audio is routed into the PC. The app captures that audio through WASAPI with low latency, passes it through unchanged to the Windows default playback device, and simultaneously feeds it to the `GameSub` audio-fingerprint engine. Matching results appear on a portrait secondary screen: radio / podcast captions, synced bilingual song lyrics, pedestrian NPC dialogue, and police radio captions with a live tactical intelligence card.
 
 > This repository contains only the terminal application itself (~5,000 lines of Python and vanilla frontend code). The `GameSub/` library and its embedded runtime (~7.4 GB, a third-party distribution) are **not included** and must be obtained separately. See [Requirements](#requirements).
@@ -193,6 +195,8 @@ The local server listens on loopback only and has no authentication. Do not expo
 ├── 启动GTA6电台字幕.bat          # One-click launcher with console log
 ├── 静默启动GTA6电台字幕.vbs      # Silent launcher (no console window)
 ├── .gitignore / .gitattributes
+├── LICENSE                      # Apache License 2.0
+├── NOTICE                       # Copyright and attribution notice
 ├── README.md                    # Chinese documentation (default)
 └── README.en.md                 # English documentation
 ```
@@ -222,7 +226,17 @@ The former is a 7 GB+ third-party distribution that does not belong in Git; the 
 - Everything runs locally: audio is never uploaded, the subtitle library is local, and the HTTP server binds to `127.0.0.1` by default. The code contains no telemetry or network calls.
 - This project is not affiliated with Rockstar Games, Take-Two Interactive, or Sony Interactive Entertainment. GTA6, PlayStation, and related marks belong to their respective owners.
 - Rights to `GameSub/` and its embedded runtime belong to its distributor. This repository does not include or redistribute them and is not responsible for how you obtain them. Users are responsible for ensuring that their copy is obtained and used in compliance with local law and the original author's terms.
-- This project is intended for personal study and local use only.
+- This project is provided "as is", without warranties of any kind; use it at your own risk.
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE). You are free to use, modify, and redistribute it, including for commercial purposes, provided you meet the attribution requirements:
+
+- Retain `LICENSE`, `NOTICE`, and the copyright notices in the source code.
+- State that you changed the files you modified.
+- Keep a reference to the original project in derivative works: https://github.com/0001c/gta6-subtitle-monitor — copyright `0001c`.
+
+The full terms are in [LICENSE](LICENSE). Third-party components such as `GameSub/` are not covered by this license and remain the property of their respective owners.
 
 ## Third-Party Components
 
